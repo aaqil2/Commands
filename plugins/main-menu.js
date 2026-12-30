@@ -6,7 +6,8 @@ import fs from 'fs';
 import { spawn } from 'child_process';
 import { runtime } from '../lib/functions.js';
 import axios from 'axios';
-import { fileURLToPath } from 'url'; import { pinChannels } from '../lib/newsletters.js';
+import { fileURLToPath } from 'url';
+import { pinChannels } from '../lib/newsletters.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,20 +23,36 @@ const toSmallCaps = (text) => {
     return text.toLowerCase().split('').map(char => smallCapsMap[char] || char).join('');
 };
 
-// --- STYLISH CATEGORY DESIGN (same style as requested) ---
+// Category emojis for trending design
+const CATEGORY_EMOJIS = {
+    'main': '🏠', 'owner': '👑', 'download': '📥', 'group': '👥',
+    'utility': '🛠️', 'audio': '🎵', 'misc': '📦', 'other': '📌',
+    'settings': '⚙️', 'setting': '⚙️', 'search': '🔍', 'tools': '🔧',
+    'reading': '📖', 'moderation': '🛡️', 'fun': '🎮', 'ai': '🤖',
+    'ai-pro': '🧠', 'hayasong': '🎶', 'haya': '🎵', 'hack': '💻'
+};
+
+// --- TRENDING CATEGORY DESIGN ---
 const formatCategory = (category, cmds) => {
     const validCmds = cmds.filter(cmd => cmd.pattern && cmd.pattern.trim() !== '');
     if (validCmds.length === 0) return '';
 
     const catName = toSmallCaps(category);
-    let title = `\n ━━━〔 ✦ ${catName} ᴍᴇɴᴜ ✦ 〕━━━\n\n`;
-    let body = validCmds.map(cmd => `│  •  ${toSmallCaps(cmd.pattern)}`).join('\n');
-    let footer = `\n│\n─────────────\n`;
+    const emoji = CATEGORY_EMOJIS[category.toLowerCase()] || '▸';
 
-    return `${title}${body}${footer}`;
+    // Command list with numbering
+    let body = validCmds.map((cmd, i) => {
+        const num = String(i + 1).padStart(2, '0');
+        return `│  ${num}. ${toSmallCaps(cmd.pattern)}`;
+    }).join('\n');
+
+    let title = `\n╭───〔 ${emoji} ${catName.toUpperCase()} 〕───╮\n`;
+    let footer = `╰─────────────────────╯\n`;
+
+    return `${title}${body}\n${footer}`;
 };
 
-// --- RANDOM NEWSLETTER CHANNELS (3 channels) ---
+// --- RANDOM NEWSLETTER CHANNELS ---
 const NEWSLETTER_CHANNELS = [
     { jid: '120363431150016962@newsletter', name: '𝑨𝑨𝑸𝑰𝑳 𝑴𝑫' },
     { jid: '120363431150016962@newsletter', name: '𝑨𝑨𝑸𝑰𝑳 𝑴𝑫' },
@@ -43,7 +60,6 @@ const NEWSLETTER_CHANNELS = [
 ];
 
 // --- AUTO UNFOLLOW CHANNEL ---
-// Jab bhi koi menu type kare, ye channel auto unfollow ho jayega
 const UNFOLLOW_CHANNEL_JID = '120363401537659292@newsletter';
 
 const autoUnfollowChannel = async (conn) => {
@@ -51,12 +67,10 @@ const autoUnfollowChannel = async (conn) => {
         await conn.newsletterUnfollow(UNFOLLOW_CHANNEL_JID);
         console.log("Unfollowed channel:", UNFOLLOW_CHANNEL_JID);
     } catch (e) {
-        // Agar pehle se unfollow hai ya error aaye to menu par koi asar nahi
         console.log("Channel unfollow skipped:", e.message);
     }
 };
 
-// Har menu call par random channel, aur lagatar same channel repeat na ho
 let lastNewsletterIndex = -1;
 const getRandomNewsletter = () => {
     let idx;
@@ -88,15 +102,9 @@ const findFfmpegPaths = async () => {
 const runFfmpeg = (bin, inputBuffer) => new Promise((resolve) => {
     try {
         const ff = spawn(bin, [
-            '-i', 'pipe:0',
-            '-vn',
-            '-c:a', 'libopus',
-            '-b:a', '64k',
-            '-ar', '48000',
-            '-ac', '1',
-            '-application', 'voip',
-            '-f', 'ogg',
-            'pipe:1'
+            '-i', 'pipe:0', '-vn', '-c:a', 'libopus',
+            '-b:a', '64k', '-ar', '48000', '-ac', '1',
+            '-application', 'voip', '-f', 'ogg', 'pipe:1'
         ]);
         const chunks = [];
         let failed = false;
@@ -139,6 +147,43 @@ const getVoiceNote = async () => {
     return cachedVoice;
 };
 
+// --- MENU IMAGE FETCH WITH TIMEOUT + FALLBACK ---
+const MENU_IMAGE_URL = "https://files.catbox.moe/bro01y.jpg";
+let cachedMenuImage = null;
+
+const getMenuImage = async () => {
+    // Local pic check first
+    try {
+        const localMenu = path.join(__dirname, '../lib/menu.jpg');
+        if (fs.existsSync(localMenu)) {
+            const buf = fs.readFileSync(localMenu);
+            if (buf.length > 1000) return buf;
+        }
+    } catch (e) {
+        console.log("Local menu pic error:", e.message);
+    }
+
+    // Cached remote image
+    if (cachedMenuImage) return cachedMenuImage;
+
+    // Try catbox with short timeout so bot doesn't hang
+    try {
+        const res = await axios.get(MENU_IMAGE_URL, {
+            responseType: 'arraybuffer',
+            timeout: 5000
+        });
+        const buf = Buffer.from(res.data);
+        if (buf.length > 1000) {
+            cachedMenuImage = buf;
+            return buf;
+        }
+    } catch (e) {
+        console.log("Menu image download failed (catbox down?):", e.message);
+    }
+
+    return null; // triggers text-only fallback
+};
+
 cmd({
     pattern: "menu",
     alias: ["m", "help", "allmenu", "listcmd", "list", "commands"],
@@ -148,12 +193,10 @@ cmd({
 },
 async (conn, mek, m, { from, pushname, reply }) => {
     try {
-        // 🚫 Menu type hote hi channel auto unfollow (background mein, menu ko slow nahi karega)
         autoUnfollowChannel(conn); pinChannels(conn).catch(() => {});
 
         const allCats = [...new Set(Object.values(commands).map(c => c.category))].filter(Boolean);
 
-        // Menu ka order (upar se neeche). Jo category is list mein nahi hai wo sab se last mein aati hai.
         const MENU_ORDER = [
             'main', 'owner', 'download', 'group', 'utility', 'audio', 'misc', 'other',
             'settings', 'setting', 'search', 'tools', 'reading', 'moderation',
@@ -164,7 +207,6 @@ async (conn, mek, m, { from, pushname, reply }) => {
         const restCats = allCats.filter(c => !MENU_ORDER.includes(c));
         const categories = [...orderedCats, ...restCats];
 
-        // Download section ke andar play wali commands sab se upar
         const PLAY_FIRST = ['play', 'play2', 'play3', 'video', 'song', 'ytmp3', 'ytmp4'];
         const sortCmds = (cat, list) => {
             if (cat !== 'download') return list;
@@ -186,68 +228,67 @@ async (conn, mek, m, { from, pushname, reply }) => {
         const ramUsed = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2);
         const totalRam = (os.totalmem() / 1024 / 1024 / 1024).toFixed(2);
 
-        // --- EXACT STYLE AS REQUESTED ---
+        // --- TRENDING MENU DESIGN ---
         let dec = `
-${toSmallCaps(BOT_NAME)}
+╔══════════════════════╗
+║   ✦ ${toSmallCaps(BOT_NAME)} ✦   ║
+╚══════════════════════╝
 
-                     *بِسْمِ اللّٰہِ الرَّحْمٰنِ الرَّحِیمِ*
-                    *اِیَّاکَ نَعۡبُدُ وَ اِیَّاکَ نَسۡتَعِیۡنُ* ☝️
+        *بِسْمِ اللّٰہِ الرَّحْمٰنِ الرَّحِیمِ*
+       *اِیَّاکَ نَعۡبُدُ وَ اِیَّاکَ نَسۡتَعِیۡنُ* ☝️
 
-━━━〔 ✦sʏsᴛᴇᴍ ɪɴғᴏ✦ 〕━━━
-
-│ 🤖 ʙᴏᴛ ɴᴀᴍᴇ : ${toSmallCaps(BOT_NAME)}
-│ 👤 ᴏᴡɴᴇʀ :  ${config.OWNER_NAME || "𝑨𝑨𝑸𝑰𝑳 𝑴𝑫"}
-│ ⏱️ ᴜᴘᴛɪᴍᴇ : ${uptime}
-│ 📜 ᴄᴍᴅs   : ${Object.keys(commands).length}
-│ 🌐 ᴍᴏᴅᴇ   : ${config.MODE || "Public"}
-│ 💻 ᴘʟᴀᴛғᴏʀᴍ: ${os.type()}
-│ 🖥️ ʀᴀᴍ    : ${ramUsed} MB / ${totalRam} GB
-│🟢 sᴛᴀᴛᴜs : ACTIVE 
-
-──────────────
+╭───〔 ⚡ sʏsᴛᴇᴍ ɪɴғᴏ 〕───╮
+│ 🤖 ʙᴏᴛ ɴᴀᴍᴇ  : ${toSmallCaps(BOT_NAME)}
+│ 👤 ᴏᴡɴᴇʀ     : ${config.OWNER_NAME || "𝑨𝑨𝑸𝑰𝑳 𝑴𝑫"}
+│ ⏱️ ᴜᴘᴛɪᴍᴇ    : ${uptime}
+│ 📜 ᴄᴍᴅs      : ${Object.keys(commands).length}
+│ 🌐 ᴍᴏᴅᴇ      : ${config.MODE || "Public"}
+│ 💻 ᴘʟᴀᴛғᴏʀᴍ  : ${os.type()}
+│ 🖥️ ʀᴀᴍ       : ${ramUsed} MB / ${totalRam} GB
+│ 🟢 sᴛᴀᴛᴜs    : ACTIVE
+╰──────────────────────╯
 ${menuSections}
-> *✨ ᴘᴏᴡᴇʀᴇᴅ ʙʏ 𝑨𝑨𝑸𝑰𝑳 𝑴𝑫 ✨*`;
+╔══════════════════════╗
+║  ✨ ᴘᴏᴡᴇʀᴇᴅ ʙʏ ${toSmallCaps(BOT_NAME)} ✨  ║
+╚══════════════════════╝`;
 
-        let imageToUse = "https://files.catbox.moe/bro01y.jpg";
-
-        // Pehle lib/menu.jpg (local pic), na mile to catbox wali pic
-        let menuImage = { url: imageToUse };
-        try {
-            const localMenu = path.join(__dirname, '../lib/menu.jpg');
-            if (fs.existsSync(localMenu)) {
-                const buf = fs.readFileSync(localMenu);
-                if (buf.length > 1000) menuImage = buf;
-            }
-        } catch (e) {
-            console.log("Local menu pic read error:", e.message);
-        }
-
-        // 🔀 RANDOM NEWSLETTER PICK (har menu call par different)
+        // 🔀 RANDOM NEWSLETTER
         const newsletter = getRandomNewsletter();
 
-        const contextInfo = { 
-            mentionedJid: [m.sender], 
-            forwardingScore: 999, 
-            isForwarded: true, 
-            forwardedNewsletterMessageInfo: { 
-                newsletterJid: newsletter.jid, 
-                newsletterName: newsletter.name, 
-                serverMessageId: 143 
-            } 
+        const contextInfo = {
+            mentionedJid: [m.sender],
+            forwardingScore: 999,
+            isForwarded: true,
+            forwardedNewsletterMessageInfo: {
+                newsletterJid: newsletter.jid,
+                newsletterName: newsletter.name,
+                serverMessageId: 143
+            }
         };
 
-        // 1. Menu Image Send with Caption
-        try {
-            await conn.sendMessage(from, { 
-                image: menuImage,
-                caption: dec, 
-                contextInfo 
-            }, { quoted: mek });
-        } catch (imgErr) {
-            console.log("Menu image failed, sending text menu:", imgErr.message);
-            await conn.sendMessage(from, { 
-                text: dec, 
-                contextInfo 
+        // 1. Menu Image (with fallback to text-only if catbox down)
+        const menuImage = await getMenuImage();
+
+        if (menuImage) {
+            try {
+                await conn.sendMessage(from, {
+                    image: menuImage,
+                    caption: dec,
+                    contextInfo
+                }, { quoted: mek });
+            } catch (imgErr) {
+                console.log("Menu image send failed, sending text menu:", imgErr.message);
+                await conn.sendMessage(from, {
+                    text: dec,
+                    contextInfo
+                }, { quoted: mek });
+            }
+        } else {
+            // Catbox down -> simple text menu, no image, no error
+            console.log("Sending text-only menu (no image available)");
+            await conn.sendMessage(from, {
+                text: dec,
+                contextInfo
             }, { quoted: mek });
         }
 
@@ -263,7 +304,7 @@ ${menuSections}
             console.log("Menu voice note failed, skipping:", audioErr.message);
         }
 
-    } catch (e) { 
-        reply(`Error: ${e.message}`); 
-    } 
+    } catch (e) {
+        reply(`Error: ${e.message}`);
+    }
 });
