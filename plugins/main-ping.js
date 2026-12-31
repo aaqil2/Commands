@@ -101,14 +101,10 @@ async (conn, mek, m, { from, reply }) => {
         const responseTime = Date.now() - start;
 
         const BOT_NAME = "AAQIL MD";
-        const msg = `
-${BOT_NAME}
-
-━━━〔 ✦ ᴘɪɴɢ ✦ 〕━━━
-
-│ ⚡ ʀᴇsᴘᴏɴsᴇ : *${responseTime} ms*
-
-───────────────`;
+        const msg = `*✦ ${BOT_NAME} ✦*
+*━━━〔 ⚡ ᴘɪɴɢ ⚡ 〕━━━*
+*│ ⚡ ʀᴇsᴘᴏɴsᴇ : ${responseTime} ms*
+*───────────────*`;
 
         // 🔀 RANDOM NEWSLETTER PICK (har ping par different)
         const newsletter = getRandomNewsletter();
