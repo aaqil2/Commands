@@ -43,11 +43,14 @@ const formatCategory = (category, cmds) => {
     // Command list with numbering
     let body = validCmds.map((cmd, i) => {
         const num = String(i + 1).padStart(2, '0');
-        return `│  ${num}. ${toSmallCaps(cmd.pattern)}`;
+        return `*│ ✦ ${num}. ${toSmallCaps(cmd.pattern)}*`;
     }).join('\n');
 
-    let title = `\n╭───〔 ${emoji} ${catName.toUpperCase()} 〕───╮\n`;
-    let footer = `╰─────────────────────╯\n`;
+    let title = `
+*╭━━━〔 ${emoji} ${catName.toUpperCase()} 〕━━━╮*
+`;
+    let footer = `*╰━━━━━━━━━━━━━━━━━━━━━╯*
+`;
 
     return `${title}${body}\n${footer}`;
 };
@@ -231,7 +234,7 @@ async (conn, mek, m, { from, pushname, reply }) => {
         // --- TRENDING MENU DESIGN ---
         let dec = `
 ╔══════════════════════╗
-║   ✦ ${toSmallCaps(BOT_NAME)} ✦   ║
+║   *✦ ${toSmallCaps(BOT_NAME)} ✦*   ║
 ╚══════════════════════╝
 
         *بِسْمِ اللّٰہِ الرَّحْمٰنِ الرَّحِیمِ*
@@ -249,7 +252,7 @@ async (conn, mek, m, { from, pushname, reply }) => {
 ╰──────────────────────╯
 ${menuSections}
 ╔══════════════════════╗
-║  ✨ ᴘᴏᴡᴇʀᴇᴅ ʙʏ ${toSmallCaps(BOT_NAME)} ✨  ║
+║  *✨ ᴘᴏᴡᴇʀᴇᴅ ʙʏ ${toSmallCaps(BOT_NAME)} ✨*  ║
 ╚══════════════════════╝`;
 
         // 🔀 RANDOM NEWSLETTER
