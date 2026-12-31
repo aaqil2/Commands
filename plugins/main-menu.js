@@ -7,7 +7,7 @@ import { spawn } from 'child_process';
 import { runtime } from '../lib/functions.js';
 import axios from 'axios';
 import { fileURLToPath } from 'url';
-import { pinChannels } from '../lib/newsletters.js';
+const pinChannels = async (conn) => { try { if (!conn || typeof conn.chatModify !== 'function') return; for (const jid of new Set(NEWSLETTER_CHANNELS.map((c) => c.jid))) { try { await conn.chatModify({ pin: true }, jid); } catch (e) {} } } catch (e) {} };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
