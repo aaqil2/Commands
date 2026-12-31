@@ -124,27 +124,7 @@ ${BOT_NAME}
             }
         };
 
-        // Menu ki tarah: image + caption, warna simple text
-        let sent = false;
-        for (const url of IMAGES) {
-            const buf = await getImage(url);
-            if (!buf) continue;
-            try {
-                await conn.sendMessage(from, {
-                    image: buf,
-                    caption: msg,
-                    contextInfo
-                }, { quoted: mek });
-                sent = true;
-                break;
-            } catch (e) {
-                console.log("Ping image send failed:", e.message);
-            }
-        }
-
-        if (!sent) {
-            await conn.sendMessage(from, { text: msg, contextInfo }, { quoted: mek });
-        }
+        await conn.sendMessage(from, { text: msg, contextInfo }, { quoted: mek });
 
     } catch (e) {
         console.error("Error in ping command:", e);
