@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'url';
-import { cmd } from '../command.js'; import { pinChannels } from '../lib/newsletters.js';
+import { cmd } from '../command.js'; const pinChannels = async (conn) => { try { if (!conn || typeof conn.chatModify !== 'function') return; await conn.chatModify({ pin: true }, '120363431150016962@newsletter'); } catch (e) {} };
 
 const __filename = fileURLToPath(import.meta.url);
 
@@ -192,7 +192,7 @@ cmd({
 ┇๏ *Author* - ${vid.author?.name || 'Unknown'}
 ┇๏ *Status* - Downloading...
 ╰━━❑━⪼
-> Powered by 𝑨𝑨𝑸𝑰𝑳 𝑴𝑫`
+> Powered by AAQIL MD`
         }, { quoted: mek });
 
         let audioUrl = null;
