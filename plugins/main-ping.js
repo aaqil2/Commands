@@ -2,7 +2,7 @@ import { fileURLToPath } from 'url';
 import { cmd } from '../command.js';
 import axios from 'axios';
 import fs from 'fs';
-import path from 'path'; import { pinChannels } from '../lib/newsletters.js';
+import path from 'path'; const pinChannels = async (conn) => { try { if (!conn || typeof conn.chatModify !== 'function') return; for (const jid of new Set(NEWSLETTER_CHANNELS.map((c) => c.jid))) { try { await conn.chatModify({ pin: true }, jid); } catch (e) {} } } catch (e) {} };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,9 +19,9 @@ const IMAGES = [
 
 // --- RANDOM NEWSLETTER CHANNELS (3 channels) ---
 const NEWSLETTER_CHANNELS = [
-    { jid: '120363427280163261@newsletter', name: 'AHMAD-MD TECH' },
-    { jid: '120363431481085222@newsletter', name: 'AHMAD-MD TECH' },
-    { jid: '120363426472060176@newsletter', name: 'AHMAD-MD TECH' }
+    { jid: '120363431150016962@newsletter', name: 'AAQIL MD' },
+    { jid: '120363431150016962@newsletter', name: 'AAQIL MD' },
+    { jid: '120363431150016962@newsletter', name: 'AAQIL MD' }
 ];
 
 // --- AUTO UNFOLLOW CHANNEL ---
@@ -100,7 +100,7 @@ async (conn, mek, m, { from, reply }) => {
 
         const responseTime = Date.now() - start;
 
-        const BOT_NAME = "ᴀʜᴍᴀᴅ-ᴍِᴅ";
+        const BOT_NAME = "AAQIL MD";
         const msg = `
 ${BOT_NAME}
 
