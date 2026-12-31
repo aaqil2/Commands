@@ -43,7 +43,7 @@ async (conn, mek, m, { from, reply, userConfig }) => {
         const BOT_NAME = userConfig?.BOT_NAME || config.BOT_NAME || '𝑨𝑨𝑸𝑰𝑳 𝑴𝑫';
         const OWNER_NAME = userConfig?.OWNER_NAME || config.OWNER_NAME || '𝑨𝑨𝑸𝑰𝑳 𝑴𝑫';
         
-        const deployLink = 'https://ahmad-md.vercel.app';
+        const deployLink = 'https://aaqiltechx.vercel.app/';
 
         // --- REQUESTED STYLE ---
         const formattedInfo = `𝑨𝑨𝑸𝑰𝑳 𝑴𝑫
